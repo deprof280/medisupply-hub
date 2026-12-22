@@ -1,0 +1,282 @@
+{
+  "name": "whatsapp outbound",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2632a312-1d38-4ef2-89a4-9071caab9c14",
+              "name": "phone_number_id",
+              "value": "1311807512027023",
+              "type": "string"
+            },
+            {
+              "id": "770f44f2-8499-4949-a807-b542997d7cf8",
+              "name": "number",
+              "value": "+2347046894637",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        64,
+        -144
+      ],
+      "id": "cc84e27d-7144-4e19-b5fb-cefb461f2524",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v24.0/ {{ $json.phone_number_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"recipient_type\": \"individual\",\n  \"to\": \"{{ String($json.number).replace(/\\D/g, '') }}\",\n  \"type\": \"text\",\n  \"text\": { \"body\": \"Test message from n8n\" }\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        288,
+        -144
+      ],
+      "id": "e4f5b5ae-e449-4ec0-8131-65e3e07d5760",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "xsxWxZ7RCiECcREv",
+          "name": "MediSupply Hub"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "multipleMethods": true,
+        "path": "315e5bc9-90fc-49de-bd0e-b82324e0320d",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -160,
+        32
+      ],
+      "id": "461bbefd-ca76-4e8f-a503-68f34cf09b6b",
+      "name": "Webhook",
+      "webhookId": "315e5bc9-90fc-49de-bd0e-b82324e0320d"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4a39d4ea-421a-4516-aeed-a5804f2c7398",
+              "leftValue": "={{ $json.query['hub.mode'] }}",
+              "rightValue": "subscribe",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "4baa436e-7fe0-47d4-a4bd-0cca5e4fd44e",
+              "leftValue": "={{ $json.query['hub.verify_token'] }}",
+              "rightValue": "ok",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        48,
+        16
+      ],
+      "id": "ebf0636b-4345-48c7-b40c-14ab5f90da33",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query['hub.challenge'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        288,
+        16
+      ],
+      "id": "deef5a41-cc77-4eaf-bf1f-3b2754aec702",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"status\":\"EVENT_RECEIVED\"}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        48,
+        144
+      ],
+      "id": "b8357e72-7393-4d72-b9d9-58041073ff89",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "OBNLfPp68e0VJw99",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/OBNLfPp68e0VJw99",
+          "cachedResultName": "Adapter - whatsapp"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        144
+      ],
+      "id": "bdb63c95-25b0-4b09-b293-4e6de0d8b54f",
+      "name": "Call 'Adapter - whatsapp'"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -112,
+        -144
+      ],
+      "id": "0b60da90-6c6d-4af8-b787-46b2ec80915d",
+      "name": "from ai"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Call 'Adapter - whatsapp'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Adapter - whatsapp'": {
+      "main": [
+        []
+      ]
+    },
+    "from ai": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "421d6497-2ce8-45f5-9b2e-fc6b6f6351c9",
+  "meta": {
+    "instanceId": "3fea7a9cb4c4455a7b424930666a01653205b5f5084fe248cc95edbfc89f1297"
+  },
+  "nodeGroups": [],
+  "id": "uE8PaIven01L63zb",
+  "tags": []
+}

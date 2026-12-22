@@ -1,0 +1,119 @@
+{
+  "name": "Adapter - Email",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "530a9f67-d618-4285-8cf3-a2ce56069557",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "KZ8ZmL0HVjJW5UUv",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ---------- Helpers ----------\nfunction normPhone(raw) {\n  if (!raw) return null;\n  const d = String(raw).replace(/[^\\d+]/g, '');\n  if (d.startsWith('+')) return d;\n  if (d.startsWith('234')) return '+' + d;\n  if (d.startsWith('0') && d.length === 11) return '+234' + d.slice(1);\n  return null;\n}\n\nfunction findAllPhones(text) {\n  const re = /(?:\\+?234|0)[\\s-]?[789][01]\\d[\\s-]?\\d{3}[\\s-]?\\d{4}/g;\n  const found = (String(text || '').match(re) || []).map(normPhone).filter(Boolean);\n  return [...new Set(found)];\n}\n\n// Removes the quoted earlier conversation from a reply\nfunction stripQuoted(text) {\n  let t = String(text || '');\n  const m = t.search(/^On\\s[\\s\\S]{0,200}?\\swrote:/m);\n  if (m > 0) t = t.slice(0, m);\n  t = t.split('\\n').filter(l => !l.trim().startsWith('>')).join('\\n');\n  return t.trim();\n}\n\n// ---------- Sender ----------\nconst j = $json;\nlet name = null, email = null;\n\nif (j.from?.value?.[0]) {\n  name = j.from.value[0].name || null;\n  email = j.from.value[0].address;\n} else if (j.From) {\n  const m = String(j.From).match(/^\\s*\"?([^\"<]*)\"?\\s*<([^>]+)>/);\n  if (m) { name = m[1].trim() || null; email = m[2]; }\n  else { email = String(j.From).trim(); }\n}\nemail = email ? email.toLowerCase() : null;\n\n// ---------- Message body ----------\nconst rawBody = (j.text || j.snippet || '').trim();\nconst body = stripQuoted(rawBody) || rawBody;\n\n// ---------- Timestamp ----------\nconst receivedAt = j.date\n  ? new Date(j.date).toISOString()\n  : j.internalDate\n    ? new Date(Number(j.internalDate)).toISOString()\n    : new Date().toISOString();\n\n// ---------- Standard output ----------\nreturn {\n  json: {\n    message_id: `msg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,\n    external_message_id: j.id || null,\n    channel: 'email',\n    channel_identifier: email,\n    sender_name: name,\n    sender_email: email,\n    sender_phone: null,\n    phone_mentions: findAllPhones(body),\n    message_text: body,\n    received_at: receivedAt,\n    contact_source: 'channel',\n    channel_meta: {\n      subject: j.subject || j.Subject || null,\n      thread_id: j.threadId || null,\n      raw_text: rawBody\n    }\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        0
+      ],
+      "id": "f5b24ae6-e496-4416-81af-a02426c427b3",
+      "name": "Normalize message"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "GdmB06m8E4DVJcxk",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/GdmB06m8E4DVJcxk",
+          "cachedResultName": "04 - Core - Customer Matching"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        384,
+        -16
+      ],
+      "id": "ea24bd96-ddce-4af2-8b34-453787f23cc2",
+      "name": "Send to core"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to core": {
+      "main": [
+        []
+      ]
+    },
+    "Normalize message": {
+      "main": [
+        [
+          {
+            "node": "Send to core",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "00fd4b27-e7a9-4e45-9f84-f5acb8797618",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3fea7a9cb4c4455a7b424930666a01653205b5f5084fe248cc95edbfc89f1297"
+  },
+  "nodeGroups": [],
+  "id": "30JTawan5obM2xAz",
+  "tags": []
+}

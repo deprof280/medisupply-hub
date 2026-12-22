@@ -1,0 +1,71 @@
+{
+  "name": "Heartbeat",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -224,
+        0
+      ],
+      "id": "a87a3b72-d13f-4725-a32e-edc1c57141fb",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "tableId": "system_heartbeat"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5b801ddd-0c22-4664-b77e-7e78c164f34e",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "7pN0YkTPuph4zTlE",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1435b2aa-7276-44cc-a460-e691209304da",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3fea7a9cb4c4455a7b424930666a01653205b5f5084fe248cc95edbfc89f1297"
+  },
+  "nodeGroups": [],
+  "id": "ZZI0aPdH25Poqig6",
+  "tags": []
+}

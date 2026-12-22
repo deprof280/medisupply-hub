@@ -1,0 +1,209 @@
+{
+  "name": "Adapter - website chat",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "website-chat",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a521744a-ef05-4724-b3bb-84bc844bd55e",
+      "name": "Webhook",
+      "webhookId": "fdbe93c7-3d03-4ea6-8fbe-cbdc6ff27f70"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "73c39ba7-b315-4b2c-8cbb-0663d4e633c9",
+              "leftValue": "={{ String($json.body.message ?? '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "23a2a512-a745-41ee-b27e-b846fa8e5557",
+              "leftValue": "={{ String($json.body.session_id ?? '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": "={{ true }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        192,
+        0
+      ],
+      "id": "bf2d0524-7c48-4371-9e15-319b968ccf4d",
+      "name": "Has message and session"
+    },
+    {
+      "parameters": {
+        "jsCode": "function normPhone(raw) {\n  if (!raw) return null;\n  const d = String(raw).replace(/[^\\d+]/g, '');\n  if (d.startsWith('+')) return d;\n  if (d.startsWith('234')) return '+' + d;\n  if (d.startsWith('0') && d.length === 11) return '+234' + d.slice(1);\n  return null;\n}\nfunction findAllPhones(text) {\n  const re = /(?:\\+?234|0)[\\s-]?[789][01]\\d[\\s-]?\\d{3}[\\s-]?\\d{4}/g;\n  const found = (String(text || '').match(re) || []).map(normPhone).filter(Boolean);\n  return [...new Set(found)];\n}\n\nconst b = $json.body || {};\nconst text = String(b.message).trim();\nconst email = b.email ? String(b.email).trim().toLowerCase() : null;\nconst phone = normPhone(b.phone);\n\nreturn {\n  json: {\n    message_id: `msg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,\n    external_message_id: b.message_id || null,\n    channel: 'web',\n    channel_identifier: b.session_id,\n    sender_name: b.name ? String(b.name).trim() : null,\n    sender_email: email,\n    sender_phone: phone,\n    phone_mentions: findAllPhones(text),\n    message_text: text,\n    received_at: new Date().toISOString(),\n    contact_source: (email || phone) ? 'claimed' : 'none',\n    channel_meta: {}\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        -96
+      ],
+      "id": "cfdc1c20-d067-4aeb-97e3-0e8f0c4e8967",
+      "name": "Normalize message"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{ \"status\": \"error\", \"error\": \"message and session_id are required\" }",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        416,
+        96
+      ],
+      "id": "a97232c4-dd7e-4c76-9c66-3d36e6648d4d",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'received', message_id: $('Normalize message').item.json.message_id, reply: $json.body, needs_human: $json.needs_human }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        864,
+        -96
+      ],
+      "id": "264e0dc9-91df-44a4-9891-d5422ff84154",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "GdmB06m8E4DVJcxk",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/GdmB06m8E4DVJcxk",
+          "cachedResultName": "04 - Core - Customer Matching"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        640,
+        -96
+      ],
+      "id": "ce883914-f985-4e64-afa3-6421ca93eb86",
+      "name": "Send to core"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Has message and session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has message and session": {
+      "main": [
+        [
+          {
+            "node": "Normalize message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize message": {
+      "main": [
+        [
+          {
+            "node": "Send to core",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to core": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "9e17e3c6-519e-483f-80fe-e3522c844dd1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3fea7a9cb4c4455a7b424930666a01653205b5f5084fe248cc95edbfc89f1297"
+  },
+  "nodeGroups": [],
+  "id": "AGe8njpTRGT7QKy6",
+  "tags": []
+}

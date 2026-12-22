@@ -1,0 +1,1306 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>MediSupply — System health</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #17243b;
+      background: #f4f7fb;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #728097;
+      --line: #e5eaf2;
+      --blue: #315ee8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body { margin: 0; min-width: 320px; min-height: 100vh; }
+
+    button, input { font: inherit; }
+
+    .page-shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+
+    .topbar {
+      min-height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      color: white;
+      background: var(--blue);
+      font-size: 19px;
+      font-weight: 750;
+    }
+
+    .brand-name { font-size: 15px; font-weight: 720; letter-spacing: -.02em; }
+    .brand-subtitle { margin-top: 3px; color: var(--muted); font-size: 12px; }
+    .updated { color: var(--muted); font-size: 12px; text-align: right; }
+    .updated strong { display: block; margin-top: 4px; color: #34425a; font-size: 13px; font-weight: 650; }
+
+    main { padding: 48px 0 64px; }
+
+    .intro { margin-bottom: 28px; }
+    h1 { margin: 0; font-size: clamp(25px, 4vw, 32px); letter-spacing: -.04em; }
+    .intro p { margin: 9px 0 0; color: var(--muted); font-size: 14px; }
+
+    .health-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .tile {
+      min-height: 158px;
+      padding: 21px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: #fff;
+      box-shadow: 0 5px 18px rgb(27 49 89 / 3%);
+    }
+
+    .tile-heading { display: flex; align-items: center; gap: 10px; }
+    .tile-icon {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      border-radius: 10px;
+      color: #4567bd;
+      background: #edf2ff;
+      font-size: 14px;
+      font-weight: 750;
+    }
+
+    .tile h2 { margin: 0; font-size: 14px; font-weight: 680; }
+    .tile-value { min-height: 27px; margin-top: 22px; color: #263752; font-size: 17px; font-weight: 680; overflow-wrap: anywhere; }
+    .tile-detail { min-height: 17px; margin-top: 5px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .tile-check { margin-top: 17px; color: #8793a6; font-size: 11px; }
+    .tile[data-state="online"] .tile-value { color: #16835d; }
+    .tile[data-state="offline"] .tile-value, .tile[data-state="error"] .tile-value { color: #c04a51; }
+
+    .login-wrap { width: min(420px, 100%); margin: 52px auto; }
+    .login-card {
+      padding: 32px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: white;
+      box-shadow: 0 14px 40px rgb(27 49 89 / 7%);
+    }
+
+    .login-card h1 { font-size: 25px; }
+    .login-card > p { margin: 9px 0 27px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .field { display: block; margin: 18px 0 0; color: #3b4960; font-size: 13px; font-weight: 620; }
+    .field input {
+      width: 100%;
+      height: 45px;
+      margin-top: 8px;
+      padding: 0 12px;
+      border: 1px solid #d8dfeb;
+      border-radius: 9px;
+      outline: none;
+      color: #17243b;
+      background: white;
+    }
+
+    .field input:focus { border-color: #7893f0; box-shadow: 0 0 0 3px rgb(49 94 232 / 12%); }
+
+    .submit {
+      width: 100%;
+      height: 46px;
+      margin-top: 24px;
+      border: 0;
+      border-radius: 9px;
+      color: white;
+      background: var(--blue);
+      font-weight: 680;
+      cursor: pointer;
+    }
+
+    .submit:hover { background: #264fd1; }
+    .submit:disabled { cursor: wait; opacity: .7; }
+    .login-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 18px 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .login-divider::before, .login-divider::after {
+      height: 1px;
+      flex: 1;
+      background: var(--line);
+      content: "";
+    }
+
+    .google-submit {
+      width: 100%;
+      height: 46px;
+      border: 1px solid #d8dfeb;
+      border-radius: 9px;
+      color: #263752;
+      background: white;
+      font-weight: 680;
+      cursor: pointer;
+    }
+
+    .google-submit:hover { background: #f7f9fc; }
+    .google-submit:disabled { cursor: wait; opacity: .7; }
+    .accordion-controls { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 18px; }
+    .accordion-controls button {
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: #34425a;
+      background: #fff;
+      cursor: pointer;
+    }
+    .accordion-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0;
+      border: 0;
+      color: inherit;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+    }
+    .accordion-title { margin: 0; font-size: clamp(25px, 4vw, 32px); letter-spacing: -.04em; }
+    .accordion-summary { display: none; flex: 1; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+    .accordion-toggle[aria-expanded="false"] .accordion-summary { display: block; }
+    .accordion-arrow { flex: 0 0 auto; color: var(--blue); font-size: 20px; transition: transform .18s ease; }
+    .accordion-toggle[aria-expanded="true"] .accordion-arrow { transform: rotate(90deg); }
+    .accordion-body[hidden] { display: none; }
+    .cases-wrap { overflow-x: auto; }
+    .cases-table { width: 100%; border-collapse: collapse; background: #fff; }
+    .cases-table th, .cases-table td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+    .cases-table th { color: var(--muted); font-size: 12px; font-weight: 650; }
+    .cases-table td { color: #263752; font-size: 13px; }
+    .trends-layout { display: grid; gap: 16px; }
+    .trends-layout > .tile { min-width: 0; }
+    .trends-chart { width: 100%; min-height: 220px; overflow: visible; }
+    .trends-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+    .trends-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .trends-legend i { width: 12px; height: 3px; display: inline-block; background: currentColor; }
+    .weekly-chart { display: flex; align-items: end; gap: 4px; min-height: 190px; overflow-x: auto; padding: 24px 4px 4px; }
+    .weekly-column { min-width: 32px; display: flex; flex-direction: column; align-items: center; justify-content: end; gap: 4px; }
+    .weekly-change { min-height: 14px; color: var(--muted); font-size: 9px; white-space: nowrap; }
+    .weekly-bar { width: 20px; min-height: 2px; border-radius: 4px 4px 0 0; background: #4567bd; }
+    .weekly-label { color: var(--muted); font-size: 9px; white-space: nowrap; }
+    .hourly-wrap { overflow: auto; }
+    .hourly-table { border-collapse: collapse; min-width: 680px; width: 100%; }
+    .hourly-table th, .hourly-table td { padding: 5px; border: 1px solid var(--line); text-align: center; font-size: 11px; }
+    .hourly-table th { color: var(--muted); font-weight: 650; }
+    .trends-error { margin-bottom: 16px; color: #c04a51; font-weight: 650; }
+    .login-error { min-height: 18px; margin: 13px 0 0; color: #bd3944; font-size: 13px; }
+    [hidden] { display: none !important; }
+
+    @media (max-width: 760px) {
+      .health-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      main { padding-top: 36px; }
+    }
+
+    @media (max-width: 500px) {
+      .page-shell { width: min(100% - 28px, 1120px); }
+      .topbar { min-height: 72px; }
+      .brand-subtitle { font-size: 11px; }
+      .updated { max-width: 135px; font-size: 11px; }
+      .health-grid { grid-template-columns: 1fr; gap: 12px; }
+      .tile { min-height: 145px; }
+      .login-wrap { margin-top: 35px; }
+      .login-card { padding: 25px 21px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar page-shell">
+    <div class="brand" aria-label="MediSupply dashboard">
+      <div class="brand-mark" aria-hidden="true">M</div>
+      <div>
+        <div class="brand-name">MediSupply</div>
+        <div class="brand-subtitle">Operations dashboard</div>
+      </div>
+    </div>
+    <div id="updated" class="updated" hidden>Last updated:<strong>—</strong></div>
+  </header>
+
+  <main class="page-shell">
+    <div id="accordion-controls" class="accordion-controls" hidden>
+      <button id="expand-all" type="button">Expand all</button>
+      <button id="collapse-all" type="button">Collapse all</button>
+    </div>
+    <section id="login-panel" class="login-wrap" aria-labelledby="login-title">
+      <div class="login-card">
+        <h1 id="login-title">Sign in</h1>
+        <p>Sign in to view system health and service status.</p>
+        <form id="login-form" method="post">
+          <label class="field" for="email">Email
+            <input id="email" name="email" type="email" autocomplete="username" required>
+          </label>
+          <label class="field" for="password">Password
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+          </label>
+          <button id="sign-in" class="submit" type="submit">Sign In</button>
+          <div class="login-divider" aria-hidden="true">or</div>
+          <button id="google-sign-in" class="google-submit" type="button">Sign in with Google</button>
+          <p id="login-error" class="login-error" role="alert" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
+    <section id="health-panel" class="dashboard-section" aria-labelledby="health-title" hidden>
+      <div class="intro accordion-heading">
+        <button id="health-title" class="accordion-toggle" type="button" aria-expanded="true" aria-controls="health-body">
+          <span class="accordion-title" role="heading" aria-level="1">System health</span><span class="accordion-summary" data-section-summary></span><span class="accordion-arrow" aria-hidden="true">›</span>
+        </button>
+      </div>
+      <div id="health-body" class="accordion-body">
+        <div class="intro"><p>Current status of connected services and recent activity.</p></div>
+        <div class="health-grid" aria-live="polite">
+        <article class="tile" data-tile="n8n">
+          <div class="tile-heading"><span class="tile-icon" aria-hidden="true">N</span><h2>n8n</h2></div>
+          <div class="tile-value">Checking…</div><div class="tile-detail"></div><div class="tile-check"></div>
+        </article>
+        <article class="tile" data-tile="database">
+          <div class="tile-heading"><span class="tile-icon" aria-hidden="true">D</span><h2>Database</h2></div>
+          <div class="tile-value">Checking…</div><div class="tile-detail"></div><div class="tile-check"></div>
+        </article>
+        <article class="tile" data-tile="whatsapp">
+          <div class="tile-heading"><span class="tile-icon" aria-hidden="true">W</span><h2>WhatsApp</h2></div>
+          <div class="tile-value">Checking…</div><div class="tile-detail"></div><div class="tile-check"></div>
+        </article>
+        <article class="tile" data-tile="email">
+          <div class="tile-heading"><span class="tile-icon" aria-hidden="true">@</span><h2>Email</h2></div>
+          <div class="tile-value">Checking…</div><div class="tile-detail"></div><div class="tile-check"></div>
+        </article>
+        <article class="tile" data-tile="workflow-failures">
+          <div class="tile-heading"><span class="tile-icon" aria-hidden="true">!</span><h2>Failed workflow runs (24h)</h2></div>
+          <div class="tile-value">Checking…</div><div class="tile-detail"></div><div class="tile-check"></div>
+        </article>
+        <article class="tile" data-tile="send-failures">
+          <div class="tile-heading"><span class="tile-icon" aria-hidden="true">!</span><h2>Failed sends (24h)</h2></div>
+          <div class="tile-value">Checking…</div><div class="tile-detail"></div><div class="tile-check"></div>
+        </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="volume-panel" class="dashboard-section" aria-labelledby="volume-title" hidden>
+      <div class="intro accordion-heading">
+        <button id="volume-title" class="accordion-toggle" type="button" aria-expanded="false" aria-controls="volume-body">
+          <span class="accordion-title" role="heading" aria-level="1">Volume today</span><span class="accordion-summary" data-section-summary></span><span class="accordion-arrow" aria-hidden="true">›</span>
+        </button>
+      </div>
+      <div id="volume-body" class="accordion-body" hidden>
+        <div class="health-grid" aria-live="polite">
+        <article class="tile" data-volume="conversations">
+          <div class="tile-heading"><span class="tile-icon" aria-hidden="true">C</span><h2>Conversations today</h2></div>
+          <div class="tile-value">Checking…</div><div class="tile-detail">Web: 0 · Email: 0 · WhatsApp: 0</div><div class="tile-check"></div>
+        </article>
+        <article class="tile" data-volume="open-conversations">
+          <div class="tile-heading"><span class="tile-icon" aria-hidden="true">O</span><h2>Open conversations (last 24h)</h2></div>
+          <div class="tile-value">Checking…</div><div class="tile-detail"></div><div class="tile-check"></div>
+        </article>
+        <article class="tile" data-volume="web-visitors">
+          <div class="tile-heading"><span class="tile-icon" aria-hidden="true">W</span><h2>Active web visitors today</h2></div>
+          <div class="tile-value">Checking…</div><div class="tile-detail">Distinct web sessions</div><div class="tile-check"></div>
+        </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="people-panel" class="dashboard-section" aria-labelledby="people-title" hidden>
+      <div class="intro accordion-heading">
+        <button id="people-title" class="accordion-toggle" type="button" aria-expanded="false" aria-controls="people-body">
+          <span class="accordion-title" role="heading" aria-level="1">Open cases</span><span class="accordion-summary" data-section-summary></span><span class="accordion-arrow" aria-hidden="true">›</span>
+        </button>
+      </div>
+      <div id="people-body" class="accordion-body" hidden>
+        <div class="health-grid">
+        <article class="tile" data-people="count">
+          <div class="tile-heading"><span class="tile-icon" aria-hidden="true">O</span><h2>Open cases</h2></div>
+          <div class="tile-value">Checking…</div><div class="tile-detail"></div><div class="tile-check"></div>
+        </article>
+        <article class="tile" data-people="oldest">
+          <div class="tile-heading"><span class="tile-icon" aria-hidden="true">A</span><h2>Oldest open case</h2></div>
+          <div class="tile-value">Checking…</div><div class="tile-detail"></div><div class="tile-check"></div>
+        </article>
+        </div>
+        <div class="cases-wrap">
+          <table class="cases-table" aria-label="Open cases">
+            <thead id="cases-head"></thead>
+            <tbody id="cases-body"></tbody>
+          </table>
+          <div id="cases-checked" class="tile-check"></div>
+        </div>
+        <section id="escalations-panel" aria-labelledby="escalations-title">
+          <div class="intro accordion-heading">
+            <button id="escalations-title" class="accordion-toggle" type="button" aria-expanded="false" aria-controls="escalations-body">
+              <span class="accordion-title" role="heading" aria-level="2">Escalations</span><span id="escalations-header-summary" class="accordion-summary"></span><span class="accordion-arrow" aria-hidden="true">›</span>
+            </button>
+          </div>
+          <div id="escalations-body" class="accordion-body" hidden>
+            <div id="escalations-error" class="trends-error" role="status" hidden></div>
+            <div id="escalations-content" class="trends-layout">
+              <p id="escalations-summary" class="tile-detail">Checking…</p>
+              <article class="tile">
+                <h2>Cases by category today</h2>
+                <svg id="escalations-category-chart" class="trends-chart" viewBox="0 0 760 280" role="img" aria-label="Escalation totals by category"></svg>
+              </article>
+              <article class="tile">
+                <h2>Cases per day (last 30 days)</h2>
+                <svg id="escalations-daily-chart" class="trends-chart" viewBox="0 0 760 250" role="img" aria-label="Escalations per day over the last 30 days"></svg>
+              </article>
+            </div>
+            <div id="escalations-checked" class="tile-check"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="trends-panel" class="dashboard-section" aria-labelledby="trends-title" hidden>
+      <div class="intro accordion-heading">
+        <button id="trends-title" class="accordion-toggle" type="button" aria-expanded="false" aria-controls="trends-body">
+          <span class="accordion-title" role="heading" aria-level="1">Demand trends</span><span class="accordion-summary" data-section-summary></span><span class="accordion-arrow" aria-hidden="true">›</span>
+        </button>
+      </div>
+      <div id="trends-body" class="accordion-body" hidden>
+        <div class="intro"><p>All dates and times use West Africa Time (UTC+1).</p></div>
+        <div id="trends-error" class="trends-error" role="status" hidden></div>
+        <div id="trends-content" class="trends-layout">
+          <article class="tile" data-trend="summary">
+            <div class="tile-heading"><span class="tile-icon" aria-hidden="true">%</span><h2>This week vs last week</h2></div>
+            <div class="tile-value">Checking…</div><div class="tile-detail"></div>
+          </article>
+          <article class="tile">
+            <div class="tile-heading"><span class="tile-icon" aria-hidden="true">D</span><h2>Daily trend (last 30 days)</h2></div>
+            <svg id="daily-trend-chart" class="trends-chart" viewBox="0 0 760 250" role="img" aria-label="Daily messages by channel with a dotted seven-day average"></svg>
+            <div id="daily-trend-legend" class="trends-legend"></div>
+          </article>
+          <article class="tile">
+            <div class="tile-heading"><span class="tile-icon" aria-hidden="true">W</span><h2>Weekly volume</h2></div>
+            <div id="weekly-volume-chart" class="weekly-chart" role="img" aria-label="Weekly message totals and percentage changes"></div>
+          </article>
+          <article class="tile">
+            <div class="tile-heading"><span class="tile-icon" aria-hidden="true">H</span><h2>Hourly pattern by weekday (WAT)</h2></div>
+            <div class="hourly-wrap">
+              <table id="hourly-pattern-table" class="hourly-table" aria-label="Average messages by hour and weekday"></table>
+            </div>
+          </article>
+        </div>
+        <div id="trends-checked" class="tile-check"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+    const SUPABASE_PUBLISHABLE_KEY = 'YOUR_SUPABASE_PUBLISHABLE_KEY';
+    const supabaseClient = window.supabase.createClient(
+      SUPABASE_URL.replace(/\/rest\/v1\/?$/, ''),
+      SUPABASE_PUBLISHABLE_KEY
+    );
+    const loginPanel = document.getElementById('login-panel');
+    const healthPanel = document.getElementById('health-panel');
+    const volumePanel = document.getElementById('volume-panel');
+    const peoplePanel = document.getElementById('people-panel');
+    const trendsPanel = document.getElementById('trends-panel');
+    const accordionControls = document.getElementById('accordion-controls');
+    const trendsContent = document.getElementById('trends-content');
+    const trendsError = document.getElementById('trends-error');
+    const trendsChecked = document.getElementById('trends-checked');
+    const escalationsContent = document.getElementById('escalations-content');
+    const escalationsError = document.getElementById('escalations-error');
+    const escalationsChecked = document.getElementById('escalations-checked');
+    const escalationsSummary = document.getElementById('escalations-summary');
+    const casesHead = document.getElementById('cases-head');
+    const casesBody = document.getElementById('cases-body');
+    const casesChecked = document.getElementById('cases-checked');
+    const loginForm = document.getElementById('login-form');
+    const loginError = document.getElementById('login-error');
+    const passwordInput = document.getElementById('password');
+    const signInButton = document.getElementById('sign-in');
+    const googleSignInButton = document.getElementById('google-sign-in');
+    const updatedLabel = document.getElementById('updated');
+    let refreshInterval;
+    let staffRole = null;
+
+    console.log('dashboard.html loaded');
+
+    function clockTime(date, seconds = false) {
+      return date.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        ...(seconds ? { second: '2-digit' } : {}),
+        hour12: false
+      });
+    }
+
+    function setTile(name, value, detail, checkedAt, state = '') {
+      const tile = document.querySelector(`[data-tile="${name}"]`);
+      tile.querySelector('.tile-value').textContent = value;
+      tile.querySelector('.tile-detail').textContent = detail || '';
+      tile.querySelector('.tile-check').textContent = `Last checked: ${clockTime(checkedAt)}`;
+      tile.dataset.state = state;
+    }
+
+    function flattenRows(data) {
+      const values = [];
+      function walk(value, path = '') {
+        if (Array.isArray(value)) {
+          value.forEach(item => walk(item, path));
+        } else if (value && typeof value === 'object') {
+          Object.entries(value).forEach(([key, child]) => {
+            const childPath = path ? `${path}.${key}` : key;
+            if (child && typeof child === 'object') walk(child, childPath);
+            else values.push({ key: childPath.toLowerCase(), value: child });
+          });
+        }
+      }
+      walk(data);
+      return values;
+    }
+
+    function matchingValue(entries, pattern) {
+      return entries.find(entry => pattern.test(entry.key) && entry.value !== null && entry.value !== undefined)?.value;
+    }
+
+    function parseDate(value) {
+      if (typeof value !== 'string' && typeof value !== 'number') return null;
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    function formattedDate(value) {
+      const date = parseDate(value);
+      return date ? `${date.toLocaleDateString()} ${clockTime(date)}` : null;
+    }
+
+    function latestHeartbeat(rows) {
+      const candidates = [];
+      rows.forEach(row => {
+        const values = Object.entries(row || {});
+        const service = values.find(([key]) => /service|system|name|component/.test(key.toLowerCase()))?.[1];
+        const timestamp = values
+          .filter(([key]) => /heartbeat|last_seen|updated_at|created_at|checked_at|timestamp|ping/i.test(key))
+          .map(([, value]) => parseDate(value))
+          .filter(Boolean)
+          .sort((a, b) => b - a)[0];
+        if (timestamp) candidates.push({ timestamp, isN8n: /n8n/i.test(String(service ?? '')) });
+      });
+      const n8n = candidates.filter(item => item.isN8n);
+      const pool = n8n.length ? n8n : candidates;
+      return pool.sort((a, b) => b.timestamp - a.timestamp)[0]?.timestamp ?? null;
+    }
+
+    function numericMetric(entries, patterns) {
+      for (const pattern of patterns) {
+        const value = matchingValue(entries, pattern);
+        if (value !== undefined && value !== '') {
+          const number = Number(value);
+          if (Number.isFinite(number)) return String(number);
+          return String(value);
+        }
+      }
+      return '—';
+    }
+
+    async function refreshHealth() {
+      const requestedAt = new Date();
+      healthPanel.querySelectorAll('.tile').forEach(tile => {
+        tile.querySelector('.tile-value').textContent = 'Checking…';
+        tile.querySelector('.tile-detail').textContent = '';
+        tile.querySelector('.tile-check').textContent = `Last checked: ${clockTime(requestedAt)}`;
+      });
+
+      let healthResult;
+      let heartbeatResult;
+      try {
+        [healthResult, heartbeatResult] = await Promise.all([
+          supabaseClient.from('dash_health').select('*'),
+          supabaseClient.from('system_heartbeat').select('*')
+        ]);
+      } catch {
+        const updatedAt = new Date();
+        updatedLabel.innerHTML = `Last updated:<strong>${clockTime(updatedAt, true)}</strong>`;
+        healthPanel.querySelectorAll('.tile').forEach(tile => {
+          setTile(tile.dataset.tile, 'Data source unreachable', '', requestedAt, 'error');
+        });
+        return;
+      }
+      const updatedAt = new Date();
+      updatedLabel.innerHTML = `Last updated:<strong>${clockTime(updatedAt, true)}</strong>`;
+
+      if (healthResult.error || heartbeatResult.error) {
+        healthPanel.querySelectorAll('.tile').forEach(tile => {
+          setTile(tile.dataset.tile, 'Data source unreachable', '', requestedAt, 'error');
+        });
+        return;
+      }
+
+      const healthRows = Array.isArray(healthResult.data) ? healthResult.data : [];
+      const heartbeatRows = Array.isArray(heartbeatResult.data) ? heartbeatResult.data : [];
+      const healthEntries = flattenRows(healthRows);
+      const heartbeatAt = latestHeartbeat(heartbeatRows);
+      const now = new Date();
+      const heartbeatOnline = healthRows[0]?.last_heartbeat != null && ((ageMs) => ageMs >= 0 && ageMs < 3 * 60 * 1000)(Date.now() - new Date(healthRows[0].last_heartbeat).getTime());
+
+      setTile(
+        'n8n',
+        heartbeatOnline ? 'Online' : 'Offline or unreachable',
+        heartbeatAt ? `Last heartbeat: ${formattedDate(heartbeatAt.toISOString())}` : '',
+        requestedAt,
+        heartbeatOnline ? 'online' : 'offline'
+      );
+      setTile('database', 'Online', '', requestedAt, 'online');
+
+      const whatsappAt = matchingValue(healthEntries, /(?:whatsapp|wa).*(?:last|success|sent|send)|(?:last|success|sent|send).*(?:whatsapp|wa)/i);
+      const whatsappDate = formattedDate(whatsappAt);
+      const whatsappRecent = parseDate(whatsappAt) && now - parseDate(whatsappAt) < 24 * 60 * 60 * 1000;
+      setTile(
+        'whatsapp',
+        whatsappRecent ? whatsappDate : 'No recent sends',
+        whatsappRecent ? 'Last successful send' : '',
+        requestedAt,
+        whatsappRecent ? 'online' : ''
+      );
+
+      const emailAt = matchingValue(healthEntries, /email.*(?:last|success|sent|send)|(?:last|success|sent|send).*email/i);
+      const emailDate = formattedDate(emailAt);
+      const gmailValue = matchingValue(healthEntries, /gmail.*connected|connected.*gmail/i);
+      const gmailConnected = gmailValue === true || /^(true|yes|connected|online)$/i.test(String(gmailValue ?? ''));
+      setTile(
+        'email',
+        emailDate ? emailDate : 'No successful sends recorded',
+        `Gmail ${gmailConnected ? 'connected' : 'not connected'}`,
+        requestedAt,
+        emailDate ? 'online' : ''
+      );
+
+      const workflowCount = numericMetric(healthEntries, [
+        /failed.*workflow.*(?:24h|24_hour|count|total)/i,
+        /workflow.*failed.*(?:24h|24_hour|count|total)/i,
+        /failed.*(?:workflow|execution|run)/i
+      ]);
+      const sendCount = numericMetric(healthEntries, [
+        /failed.*send.*(?:24h|24_hour|count|total)/i,
+        /send.*failed.*(?:24h|24_hour|count|total)/i,
+        /failed.*send/i
+      ]);
+      setTile('workflow-failures', workflowCount, 'In the last 24 hours', requestedAt);
+      setTile('send-failures', sendCount, 'In the last 24 hours', requestedAt);
+    }
+
+    async function refreshVolume() {
+      const requestedAt = new Date();
+      const volumeTiles = volumePanel.querySelectorAll('[data-volume]');
+      volumeTiles.forEach(tile => {
+        tile.querySelector('.tile-value').textContent = 'Checking…';
+        tile.querySelector('.tile-check').textContent = `Last checked: ${clockTime(requestedAt)}`;
+      });
+
+      try {
+        const { data, error } = await supabaseClient.from('dash_volume').select('*');
+        if (error) throw error;
+
+        const rows = Array.isArray(data) ? data : [];
+        const channelRow = channel => rows.find(row => String(row.channel).toLowerCase() === channel);
+        const countFor = (row, column) => Number(row?.[column]) || 0;
+        const web = channelRow('web');
+        const email = channelRow('email');
+        const whatsapp = channelRow('whatsapp');
+        const customerCount = rows.reduce((total, row) => total + countFor(row, 'customers_today'), 0);
+
+        const conversationsTile = volumePanel.querySelector('[data-volume="conversations"]');
+        conversationsTile.querySelector('.tile-value').textContent = `${countFor(web, 'messages_today')} · ${countFor(email, 'messages_today')} · ${countFor(whatsapp, 'messages_today')}`;
+        conversationsTile.querySelector('.tile-detail').textContent = `Web: ${countFor(web, 'messages_today')} · Email: ${countFor(email, 'messages_today')} · WhatsApp: ${countFor(whatsapp, 'messages_today')}`;
+        volumePanel.querySelector('[data-volume="open-conversations"] .tile-value').textContent = String(customerCount);
+        volumePanel.querySelector('[data-volume="web-visitors"] .tile-value').textContent = String(countFor(web, 'web_sessions_today'));
+        volumeTiles.forEach(tile => {
+          tile.querySelector('.tile-check').textContent = `Last checked: ${clockTime(requestedAt)}`;
+        });
+        console.log('volume panel loaded');
+      } catch (error) {
+        volumeTiles.forEach(tile => {
+          tile.querySelector('.tile-value').textContent = 'Data source unreachable';
+          tile.querySelector('.tile-check').textContent = `Last checked: ${clockTime(requestedAt)}`;
+        });
+        console.error('volume panel error: ' + error.message);
+      }
+    }
+
+    function maskPhone(value) {
+      const rawPhone = String(value ?? '').trim();
+      const digits = rawPhone.replace(/\D/g, '');
+      if (digits.length < 7) return '***';
+      const prefix = rawPhone.startsWith('+') ? `+${digits.slice(0, 3)}` : digits.slice(0, 3);
+      return `${prefix} ${digits.slice(3, 5)}* *** ${digits.slice(-4)}`;
+    }
+
+    function configureCasesTable(viewer) {
+      const headings = viewer
+        ? ['Case ID', 'Customer ID']
+        : ['Case ID', 'Customer', 'Category', 'Urgency', 'First channel', 'Age (hours)'];
+      const headerRow = document.createElement('tr');
+      headings.forEach(heading => {
+        const cell = document.createElement('th');
+        cell.textContent = heading;
+        headerRow.appendChild(cell);
+      });
+      casesHead.replaceChildren(headerRow);
+    }
+
+    function setCasesMessage(message, columnCount) {
+      casesBody.replaceChildren();
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.colSpan = columnCount;
+      cell.textContent = message;
+      row.appendChild(cell);
+      casesBody.appendChild(row);
+    }
+
+    function caseAgeHours(row) {
+      const age = Number(row.age_hours);
+      if (Number.isFinite(age)) return age;
+      const createdAt = new Date(row.created_at).getTime();
+      return Number.isNaN(createdAt) ? 0 : Math.max(0, (Date.now() - createdAt) / 3600000);
+    }
+
+    async function refreshPeopleCases() {
+      const requestedAt = new Date();
+      const countTile = peoplePanel.querySelector('[data-people="count"]');
+      const oldestTile = peoplePanel.querySelector('[data-people="oldest"]');
+      [countTile, oldestTile].forEach(tile => {
+        tile.querySelector('.tile-check').textContent = `Last checked: ${clockTime(requestedAt)}`;
+      });
+      casesChecked.textContent = `Last checked: ${clockTime(requestedAt)}`;
+
+      if (staffRole === 'viewer') {
+        configureCasesTable(true);
+        countTile.querySelector('.tile-value').textContent = '—';
+        oldestTile.querySelector('.tile-value').textContent = '—';
+        setCasesMessage('Case records are not loaded for viewer accounts.', 2);
+        return;
+      }
+
+      configureCasesTable(false);
+      try {
+        const { data, error } = await supabaseClient.from('dash_open_cases').select('*');
+        if (error) throw error;
+
+        const urgencyPriority = { critical: 0, high: 1, medium: 2, low: 3 };
+        const rows = (Array.isArray(data) ? data : []).slice().sort((a, b) => {
+          const priority = (urgencyPriority[String(a.urgency).toLowerCase()] ?? 4)
+            - (urgencyPriority[String(b.urgency).toLowerCase()] ?? 4);
+          return priority || caseAgeHours(b) - caseAgeHours(a);
+        });
+        countTile.querySelector('.tile-value').textContent = String(rows.length);
+
+        const oldestAge = rows.length ? Math.max(...rows.map(caseAgeHours)) : null;
+        const oldestValue = oldestTile.querySelector('.tile-value');
+        oldestValue.textContent = oldestAge === null ? '—' : `${oldestAge.toFixed(1)} hours`;
+        oldestValue.style.color = oldestAge >= 24 ? '#c04a51' : oldestAge >= 4 ? '#b7791f' : '';
+        oldestTile.querySelector('.tile-detail').textContent = '';
+
+        casesBody.replaceChildren();
+        if (!rows.length) {
+          setCasesMessage('No open cases.', 6);
+        } else {
+          rows.forEach(row => {
+            const tableRow = document.createElement('tr');
+            const values = [
+              row.case_id,
+              null,
+              row.category,
+              row.urgency,
+              row.first_channel,
+              `${caseAgeHours(row).toFixed(1)}`
+            ];
+            values.forEach((value, index) => {
+              const cell = document.createElement('td');
+              if (index === 1) {
+                const name = document.createElement('div');
+                name.textContent = row.customer_name || '—';
+                const phone = document.createElement('div');
+                phone.textContent = maskPhone(row.phone);
+                cell.append(name, phone);
+              } else {
+                cell.textContent = String(value ?? '—');
+              }
+              tableRow.appendChild(cell);
+            });
+            casesBody.appendChild(tableRow);
+          });
+        }
+        console.log('people panel loaded');
+      } catch (error) {
+        countTile.querySelector('.tile-value').textContent = 'Data source unreachable';
+        oldestTile.querySelector('.tile-value').textContent = 'Data source unreachable';
+        setCasesMessage('Data source unreachable', 6);
+        console.error('people panel error: ' + error.message);
+      }
+    }
+
+    function watDateKey(value) {
+      if (typeof value === 'string') return value.slice(0, 10);
+      return '';
+    }
+
+    function addDaysToKey(dateKey, days) {
+      const date = new Date(`${dateKey}T00:00:00Z`);
+      date.setUTCDate(date.getUTCDate() + days);
+      return date.toISOString().slice(0, 10);
+    }
+
+    function currentWatDateKey() {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Lagos',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const part = type => parts.find(item => item.type === type)?.value;
+      return `${part('year')}-${part('month')}-${part('day')}`;
+    }
+
+    function watWeekStart(dateKey) {
+      const date = new Date(`${dateKey}T00:00:00Z`);
+      const mondayOffset = (date.getUTCDay() + 6) % 7;
+      date.setUTCDate(date.getUTCDate() - mondayOffset);
+      return date.toISOString().slice(0, 10);
+    }
+
+    function watLabel(dateKey, options = { day: '2-digit', month: 'short' }) {
+      const date = new Date(`${dateKey}T12:00:00Z`);
+      return new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'Africa/Lagos' }).format(date);
+    }
+
+    function timestampWatDateKey(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return '';
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Lagos',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(date);
+      const part = type => parts.find(item => item.type === type)?.value;
+      return `${part('year')}-${part('month')}-${part('day')}`;
+    }
+
+    function renderEscalationCharts(rows, todayRows) {
+      const categories = [
+        'explicit_request', 'complaint', 'sensitive', 'safety_technical',
+        'complex', 'repeated_failure', 'follow_up', 'system_error'
+      ];
+      const counts = new Map(categories.map(category => [category, 0]));
+      todayRows.forEach(row => {
+        const category = String(row.category || '').toLowerCase();
+        if (counts.has(category)) counts.set(category, counts.get(category) + (Number(row.cases) || 0));
+      });
+
+      const categorySvg = document.getElementById('escalations-category-chart');
+      const dailySvg = document.getElementById('escalations-daily-chart');
+      const NS = 'http://www.w3.org/2000/svg';
+      const makeSvg = (tag, attributes) => {
+        const element = document.createElementNS(NS, tag);
+        Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+        return element;
+      };
+
+      const sorted = categories
+        .map((category, index) => ({ category, count: counts.get(category), index }))
+        .sort((a, b) => b.count - a.count || a.index - b.index);
+      const maxCount = Math.max(1, ...sorted.map(item => item.count));
+      categorySvg.replaceChildren();
+      sorted.forEach((item, index) => {
+        const y = 12 + index * 32;
+        const label = makeSvg('text', { x: 8, y: y + 18, fill: '#596579', 'font-size': 12 });
+        label.textContent = item.category;
+        categorySvg.appendChild(label);
+        categorySvg.appendChild(makeSvg('rect', {
+          x: 190, y, width: item.count ? item.count / maxCount * 500 : 0, height: 22, rx: 4, fill: '#4567bd'
+        }));
+        const value = makeSvg('text', { x: 198 + item.count / maxCount * 500, y: y + 17, fill: '#263247', 'font-size': 12 });
+        value.textContent = String(item.count);
+        categorySvg.appendChild(value);
+      });
+
+      const today = currentWatDateKey();
+      const days = Array.from({ length: 30 }, (_, index) => addDaysToKey(today, index - 29));
+      const totals = new Map(days.map(day => [day, 0]));
+      rows.forEach(row => {
+        const day = watDateKey(row.day);
+        if (totals.has(day)) totals.set(day, totals.get(day) + (Number(row.cases) || 0));
+      });
+      const values = days.map(day => totals.get(day));
+      const maxDaily = Math.max(1, ...values);
+      const left = 42;
+      const right = 744;
+      const top = 18;
+      const bottom = 205;
+      const x = index => left + index * (right - left) / (days.length - 1);
+      const y = count => bottom - count * (bottom - top) / maxDaily;
+      dailySvg.replaceChildren();
+      dailySvg.appendChild(makeSvg('line', { x1: left, y1: bottom, x2: right, y2: bottom, stroke: '#cbd3e1', 'stroke-width': 1 }));
+      dailySvg.appendChild(makeSvg('polyline', {
+        points: values.map((count, index) => `${x(index)},${y(count)}`).join(' '),
+        fill: 'none',
+        stroke: '#4567bd',
+        'stroke-width': 2
+      }));
+      [0, 7, 14, 21, 29].forEach(index => {
+        const label = makeSvg('text', { x: x(index), y: 232, fill: '#78869c', 'font-size': 11, 'text-anchor': index === 0 ? 'start' : index === 29 ? 'end' : 'middle' });
+        label.textContent = watLabel(days[index]);
+        dailySvg.appendChild(label);
+      });
+    }
+
+    async function refreshEscalations() {
+      escalationsChecked.textContent = `Last checked: ${clockTime(new Date())}`;
+      try {
+        const { data, error } = await supabaseClient.from('dash_escalations').select('*');
+        if (error) throw error;
+
+        const today = currentWatDateKey();
+        const days = Array.from({ length: 30 }, (_, index) => addDaysToKey(today, index - 29));
+        const daySet = new Set(days);
+        const rows = (Array.isArray(data) ? data : []).filter(row => daySet.has(watDateKey(row.day)));
+        const todayRows = rows.filter(row => watDateKey(row.day) === today);
+        const todayTotal = todayRows.reduce((total, row) => total + (Number(row.cases) || 0), 0);
+        escalationsSummary.textContent = `${todayTotal} cases today.`;
+        renderEscalationCharts(rows, todayRows);
+        escalationsError.hidden = true;
+        escalationsContent.hidden = false;
+        console.log('escalations chart loaded');
+      } catch (error) {
+        escalationsContent.hidden = true;
+        escalationsError.hidden = false;
+        escalationsError.textContent = 'Data source unreachable';
+        escalationsSummary.textContent = 'Data source unreachable';
+        console.error('escalations chart error: ' + error.message);
+      }
+    }
+
+    function percentageChange(currentPeriod, lastPeriod) {
+      return Math.round(((currentPeriod - lastPeriod) / lastPeriod) * 100);
+    }
+
+    function showTrendSummary(weeklyRows) {
+      const totals = new Map();
+      weeklyRows.forEach(row => {
+        const key = watDateKey(row.week_start);
+        totals.set(key, (totals.get(key) || 0) + (Number(row.messages) || 0));
+      });
+      const currentWeek = watWeekStart(currentWatDateKey());
+      const lastWeek = addDaysToKey(currentWeek, -7);
+      const currentTotal = totals.get(currentWeek) || 0;
+      const lastTotal = totals.get(lastWeek) || 0;
+      const summary = trendsPanel.querySelector('[data-trend="summary"]');
+      const value = summary.querySelector('.tile-value');
+      const detail = summary.querySelector('.tile-detail');
+
+      if (currentTotal < 20) {
+        value.textContent = 'Not enough data';
+        detail.textContent = `This week: ${currentTotal} · Last week: ${lastTotal}`;
+      } else if (lastTotal === 0) {
+        value.textContent = 'New';
+        detail.textContent = `This week: ${currentTotal} · Last week: 0`;
+      } else if (lastTotal < 20) {
+        value.textContent = 'Not enough data';
+        detail.textContent = `This week: ${currentTotal} · Last week: ${lastTotal}`;
+      } else {
+        const change = percentageChange(currentTotal, lastTotal);
+        value.textContent = `${change > 0 ? '↑ ' : change < 0 ? '↓ ' : ''}${change}%`;
+        detail.textContent = `This week: ${currentTotal} · Last week: ${lastTotal}`;
+      }
+    }
+
+    function renderDailyTrend(dailyRows) {
+      const today = currentWatDateKey();
+      const days = Array.from({ length: 30 }, (_, index) => addDaysToKey(today, index - 29));
+      const channelNames = ['web', 'email', 'whatsapp'];
+      const channelColors = { web: '#4567bd', email: '#16835d', whatsapp: '#aa58a7' };
+      const values = new Map(days.map(day => [day, Object.fromEntries(channelNames.map(channel => [channel, 0]))]));
+      dailyRows.forEach(row => {
+        const day = watDateKey(row.day);
+        const channel = String(row.channel).toLowerCase();
+        if (values.has(day) && channel in values.get(day)) {
+          values.get(day)[channel] += Number(row.messages) || 0;
+        }
+      });
+
+      const totals = days.map(day => channelNames.reduce((sum, channel) => sum + values.get(day)[channel], 0));
+      const average = totals.map((_, index) => {
+        const window = totals.slice(Math.max(0, index - 6), index + 1);
+        return window.reduce((sum, count) => sum + count, 0) / window.length;
+      });
+      const maxValue = Math.max(1, ...totals, ...average);
+      const svg = document.getElementById('daily-trend-chart');
+      const legend = document.getElementById('daily-trend-legend');
+      const NS = 'http://www.w3.org/2000/svg';
+      const makeSvg = (tag, attributes) => {
+        const element = document.createElementNS(NS, tag);
+        Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+        return element;
+      };
+      const left = 42;
+      const right = 744;
+      const top = 18;
+      const bottom = 205;
+      const x = index => left + index * (right - left) / (days.length - 1);
+      const y = count => bottom - count * (bottom - top) / maxValue;
+      svg.replaceChildren();
+      svg.appendChild(makeSvg('line', { x1: left, y1: bottom, x2: right, y2: bottom, stroke: '#cbd3e1', 'stroke-width': 1 }));
+
+      [0, 7, 14, 21, 29].forEach(index => {
+        const label = makeSvg('text', { x: x(index), y: 232, fill: '#78869c', 'font-size': 11, 'text-anchor': index === 0 ? 'start' : index === 29 ? 'end' : 'middle' });
+        label.textContent = watLabel(days[index]);
+        svg.appendChild(label);
+      });
+
+      channelNames.forEach(channel => {
+        const points = days.map((day, index) => `${x(index)},${y(values.get(day)[channel])}`).join(' ');
+        svg.appendChild(makeSvg('polyline', {
+          points,
+          fill: 'none',
+          stroke: channelColors[channel],
+          'stroke-width': 2
+        }));
+      });
+      svg.appendChild(makeSvg('polyline', {
+        points: average.map((count, index) => `${x(index)},${y(count)}`).join(' '),
+        fill: 'none',
+        stroke: '#596579',
+        'stroke-width': 2,
+        'stroke-dasharray': '5 4'
+      }));
+
+      legend.replaceChildren();
+      [...channelNames.map(channel => [channel, channelColors[channel]]), ['7-day average', '#596579']].forEach(([label, color]) => {
+        const item = document.createElement('span');
+        const marker = document.createElement('i');
+        marker.style.color = color;
+        item.append(marker, document.createTextNode(label));
+        legend.appendChild(item);
+      });
+    }
+
+    function renderWeeklyVolume(weeklyRows) {
+      const totals = new Map();
+      weeklyRows.forEach(row => {
+        const key = watDateKey(row.week_start);
+        totals.set(key, (totals.get(key) || 0) + (Number(row.messages) || 0));
+      });
+      const currentWeek = watWeekStart(currentWatDateKey());
+      const weeks = Array.from({ length: 52 }, (_, index) => {
+        const weekStart = addDaysToKey(currentWeek, (index - 51) * 7);
+        return { weekStart, messages: totals.get(weekStart) || 0 };
+      });
+      const maxMessages = Math.max(1, ...weeks.map(week => week.messages));
+      const chart = document.getElementById('weekly-volume-chart');
+      chart.replaceChildren();
+      weeks.forEach((week, index) => {
+        const previous = index ? weeks[index - 1].messages : null;
+        const column = document.createElement('div');
+        column.className = 'weekly-column';
+        const changeLabel = document.createElement('span');
+        changeLabel.className = 'weekly-change';
+        if (previous !== null) {
+          changeLabel.textContent = previous === 0
+            ? week.messages > 0 ? 'New' : '—'
+            : `${percentageChange(week.messages, previous)}%`;
+        }
+        const bar = document.createElement('div');
+        bar.className = 'weekly-bar';
+        bar.style.height = `${Math.max(2, week.messages / maxMessages * 112)}px`;
+        bar.title = `${watLabel(week.weekStart, { day: '2-digit', month: 'short', year: 'numeric' })} WAT: ${week.messages} messages`;
+        const label = document.createElement('span');
+        label.className = 'weekly-label';
+        label.textContent = watLabel(week.weekStart);
+        column.append(changeLabel, bar, label);
+        chart.appendChild(column);
+      });
+    }
+
+    function renderHourlyPattern(hourlyRows) {
+      const values = Array.from({ length: 24 }, () => Array(7).fill(0));
+      hourlyRows.forEach(row => {
+        const hour = Number(row.hour);
+        const weekday = Number(row.weekday) - 1;
+        if (Number.isInteger(hour) && hour >= 0 && hour < 24 && Number.isInteger(weekday) && weekday >= 0 && weekday < 7) {
+          values[hour][weekday] += Number(row.avg_messages) || 0;
+        }
+      });
+      const maxValue = Math.max(0, ...values.flat());
+      const table = document.getElementById('hourly-pattern-table');
+      const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+      table.replaceChildren();
+      const head = document.createElement('thead');
+      const headerRow = document.createElement('tr');
+      ['Hour (WAT)', ...days].forEach(label => {
+        const cell = document.createElement('th');
+        cell.textContent = label;
+        headerRow.appendChild(cell);
+      });
+      head.appendChild(headerRow);
+      table.appendChild(head);
+      const body = document.createElement('tbody');
+      values.forEach((rowValues, hour) => {
+        const row = document.createElement('tr');
+        const hourCell = document.createElement('th');
+        hourCell.scope = 'row';
+        hourCell.textContent = `${String(hour).padStart(2, '0')}:00`;
+        row.appendChild(hourCell);
+        rowValues.forEach((count, weekday) => {
+          const cell = document.createElement('td');
+          const intensity = maxValue ? count / maxValue : 0;
+          cell.style.backgroundColor = `rgba(69, 103, 189, ${0.06 + intensity * 0.62})`;
+          cell.textContent = count ? count.toFixed(1) : '0';
+          cell.title = `${days[weekday]} ${String(hour).padStart(2, '0')}:00 WAT: ${count.toFixed(1)} average messages`;
+          row.appendChild(cell);
+        });
+        body.appendChild(row);
+      });
+      table.appendChild(body);
+    }
+
+    async function refreshTrends() {
+      const requestedAt = new Date();
+      trendsChecked.textContent = `Last checked: ${clockTime(requestedAt)}`;
+      try {
+        const results = await Promise.all([
+          supabaseClient.from('dash_hourly').select('*'),
+          supabaseClient.from('dash_daily').select('*'),
+          supabaseClient.from('dash_weekly').select('*')
+        ]);
+        const failed = results.find(result => result.error);
+        if (failed) throw failed.error;
+
+        const [hourly, daily, weekly] = results.map(result => Array.isArray(result.data) ? result.data : []);
+        showTrendSummary(weekly);
+        renderDailyTrend(daily);
+        renderWeeklyVolume(weekly);
+        renderHourlyPattern(hourly);
+        trendsError.hidden = true;
+        trendsContent.hidden = false;
+        console.log('trends panel loaded');
+      } catch (error) {
+        trendsContent.hidden = true;
+        trendsError.hidden = false;
+        trendsError.textContent = 'Data source unreachable';
+        console.error('trends panel error: ' + error.message);
+      }
+    }
+
+    async function showHealthPanel() {
+      loginPanel.hidden = true;
+      accordionControls.hidden = false;
+      healthPanel.hidden = false;
+      volumePanel.hidden = false;
+      peoplePanel.hidden = false;
+      const trendsAllowed = staffRole === 'admin' || staffRole === 'sales_agent';
+      trendsPanel.hidden = !trendsAllowed;
+      updatedLabel.hidden = false;
+      await refreshHealth();
+      await refreshVolume();
+      await refreshPeopleCases();
+      await refreshEscalations();
+      if (trendsAllowed) await refreshTrends();
+      if (!refreshInterval) {
+        refreshInterval = window.setInterval(() => {
+          refreshHealth();
+          refreshVolume();
+          refreshPeopleCases();
+          refreshEscalations();
+          if (staffRole === 'admin' || staffRole === 'sales_agent') refreshTrends();
+        }, 60 * 1000);
+      }
+    }
+
+    async function denyStaffAccess() {
+      console.log('staff check: no row, signed out');
+      try {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) throw error;
+      } catch (error) {
+        console.error('Staff sign-out failed: ' + error.message);
+      }
+      staffRole = null;
+      healthPanel.hidden = true;
+      updatedLabel.hidden = true;
+      loginPanel.hidden = false;
+      loginError.textContent = 'Access not granted. Ask an administrator to add your account.';
+      return false;
+    }
+
+    async function checkStaffAccess() {
+      try {
+        const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+        if (userError || !userData.user) return await denyStaffAccess();
+
+        const { data: staffProfile, error } = await supabaseClient
+          .from('staff_profiles')
+          .select('user_id, full_name, role')
+          .eq('user_id', userData.user.id)
+          .maybeSingle();
+        if (error || !staffProfile) return await denyStaffAccess();
+
+        staffRole = staffProfile.role;
+        console.log('staff check: row found');
+        return true;
+      } catch (error) {
+        console.error('Staff check failed: ' + error.message);
+        return await denyStaffAccess();
+      }
+    }
+
+    loginForm.addEventListener('submit', async function(event) {
+      event.preventDefault();
+      console.log('sign-in attempt started');
+      loginError.textContent = '';
+      signInButton.disabled = true;
+      signInButton.textContent = 'Signing in…';
+
+      try {
+        const { error } = await supabaseClient.auth.signInWithPassword({
+          email: document.getElementById('email').value,
+          password: passwordInput.value
+        });
+        if (error) throw error;
+
+        console.log('sign-in ok');
+        if (await checkStaffAccess()) await showHealthPanel();
+      } catch (error) {
+        console.log('sign-in failed: ' + error.message);
+        loginError.textContent = 'Invalid email or password';
+        passwordInput.value = '';
+      } finally {
+        signInButton.disabled = false;
+        signInButton.textContent = 'Sign In';
+      }
+    });
+    console.log('login listener attached');
+
+    googleSignInButton.addEventListener('click', async function() {
+      loginError.textContent = '';
+      googleSignInButton.disabled = true;
+      googleSignInButton.textContent = 'Connecting to Google…';
+
+      try {
+        const { error } = await supabaseClient.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo: `${window.location.origin}${window.location.pathname}`
+          }
+        });
+        if (error) throw error;
+      } catch (error) {
+        console.error('Google sign-in failed: ' + error.message);
+        loginError.textContent = 'Google sign-in could not be started. Please try again.';
+        googleSignInButton.disabled = false;
+        googleSignInButton.textContent = 'Sign in with Google';
+      }
+    });
+
+    function updateAccordionSummary(section) {
+      const summary = section.querySelector('[data-section-summary]');
+      let text = '';
+      if (section.id === 'health-panel') {
+        text = `n8n: ${section.querySelector('[data-tile="n8n"] .tile-value')?.textContent.trim() || '—'}`;
+      } else if (section.id === 'volume-panel') {
+        const volume = section.querySelector('[data-volume="conversations"] .tile-detail')?.textContent.trim();
+        text = `Volume: ${volume || section.querySelector('[data-volume="conversations"] .tile-value')?.textContent.trim() || '—'}`;
+      } else if (section.id === 'people-panel') {
+        const count = section.querySelector('[data-people="count"] .tile-value')?.textContent.trim();
+        text = `Open cases: ${count || '—'}`;
+      } else if (section.id === 'trends-panel') {
+        const trend = section.querySelector('[data-trend="summary"] .tile-value')?.textContent.trim();
+        text = `Trend: ${trend || '—'}`;
+      }
+      summary.textContent = text;
+    }
+
+    function setAccordionExpanded(section, expanded) {
+      const button = section.querySelector('.accordion-toggle');
+      const body = document.getElementById(button.getAttribute('aria-controls'));
+      button.setAttribute('aria-expanded', String(expanded));
+      body.hidden = !expanded;
+      if (!expanded) updateAccordionSummary(section);
+    }
+
+    const accordionSections = Array.from(document.querySelectorAll('.dashboard-section'));
+    accordionSections.forEach(section => {
+      const button = section.querySelector('.accordion-toggle');
+      const body = document.getElementById(button.getAttribute('aria-controls'));
+      button.addEventListener('click', () => {
+        setAccordionExpanded(section, button.getAttribute('aria-expanded') !== 'true');
+      });
+
+      const summaryObserver = new MutationObserver(() => {
+        if (button.getAttribute('aria-expanded') === 'false') updateAccordionSummary(section);
+      });
+      summaryObserver.observe(body, { childList: true, characterData: true, subtree: true });
+    });
+
+    const escalationsButton = document.getElementById('escalations-title');
+    const escalationsBody = document.getElementById('escalations-body');
+    const escalationsHeaderSummary = document.getElementById('escalations-header-summary');
+    escalationsButton.addEventListener('click', () => {
+      const expanded = escalationsButton.getAttribute('aria-expanded') !== 'true';
+      escalationsButton.setAttribute('aria-expanded', String(expanded));
+      escalationsBody.hidden = !expanded;
+      if (!expanded) escalationsHeaderSummary.textContent = escalationsSummary.textContent;
+    });
+    const escalationsSummaryObserver = new MutationObserver(() => {
+      if (escalationsButton.getAttribute('aria-expanded') === 'false') {
+        escalationsHeaderSummary.textContent = escalationsSummary.textContent;
+      }
+    });
+    escalationsSummaryObserver.observe(escalationsSummary, { childList: true, characterData: true, subtree: true });
+
+    document.getElementById('expand-all').addEventListener('click', () => {
+      accordionSections.filter(section => !section.hidden).forEach(section => setAccordionExpanded(section, true));
+    });
+    document.getElementById('collapse-all').addEventListener('click', () => {
+      accordionSections.filter(section => !section.hidden).forEach(section => setAccordionExpanded(section, false));
+    });
+
+    async function restoreSession() {
+      try {
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) throw error;
+        if (data.session && await checkStaffAccess()) await showHealthPanel();
+      } catch (error) {
+        console.error('Session restore failed: ' + error.message);
+        loginError.textContent = 'Unable to restore your sign-in session. Please sign in again.';
+      }
+    }
+
+    restoreSession();
+  </script>
+</body>
+</html>

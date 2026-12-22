@@ -1,0 +1,241 @@
+{
+  "name": "WhatsApp - Inbound and Reply",
+  "nodes": [
+    {
+      "parameters": {
+        "multipleMethods": true,
+        "path": "315e5bc9-90fc-49de-bd0e-b82324e0320d",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [-400, 0],
+      "id": "5f2c1a10-1111-4a01-9a01-000000000001",
+      "name": "Meta webhook",
+      "webhookId": "315e5bc9-90fc-49de-bd0e-b82324e0320d"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5f2c1a10-2222-4a02-9a02-000000000001",
+              "leftValue": "={{ $json.query['hub.mode'] }}",
+              "rightValue": "subscribe",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "5f2c1a10-2222-4a02-9a02-000000000002",
+              "leftValue": "={{ $json.query['hub.verify_token'] }}",
+              "rightValue": "REPLACE_WITH_YOUR_VERIFY_TOKEN",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [-160, -140],
+      "id": "5f2c1a10-3333-4a03-9a03-000000000001",
+      "name": "Token correct?"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query['hub.challenge'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [80, -220],
+      "id": "5f2c1a10-4444-4a04-9a04-000000000001",
+      "name": "Respond challenge"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Forbidden",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [80, -60],
+      "id": "5f2c1a10-4444-4a04-9a04-000000000002",
+      "name": "Respond forbidden"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"status\":\"EVENT_RECEIVED\"}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [-160, 160],
+      "id": "5f2c1a10-5555-4a05-9a05-000000000001",
+      "name": "Acknowledge Meta"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const body = $json.body || {};\nconst value = body.entry?.[0]?.changes?.[0]?.value;\nconst msg = value?.messages?.[0];\n\n// Meta also sends delivery and read notices. Only real text messages continue.\nif (!msg || msg.type !== 'text' || !msg.text?.body) {\n  return { json: { valid: false } };\n}\n\nconst phone = '+' + String(msg.from).replace(/\\D/g, '');\n\nreturn {\n  json: {\n    valid: true,\n    message_id: `msg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,\n    external_message_id: msg.id,\n    channel: 'whatsapp',\n    channel_identifier: phone,\n    sender_name: value.contacts?.[0]?.profile?.name ?? null,\n    sender_email: null,\n    sender_phone: phone,\n    phone_mentions: [],\n    message_text: String(msg.text.body).trim().slice(0, 1000),\n    received_at: new Date(Number(msg.timestamp) * 1000).toISOString(),\n    contact_source: 'channel',\n    channel_meta: {}\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [80, 160],
+      "id": "5f2c1a10-6666-4a06-9a06-000000000001",
+      "name": "Normalize message"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5f2c1a10-7777-4a07-9a07-000000000001",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [320, 160],
+      "id": "5f2c1a10-8888-4a08-9a08-000000000001",
+      "name": "Real message?"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "GdmB06m8E4DVJcxk",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/GdmB06m8E4DVJcxk",
+          "cachedResultName": "04 - Core - Customer Matching"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [560, 100],
+      "id": "5f2c1a10-9999-4a09-9a09-000000000001",
+      "name": "Send to core"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v24.0/1311807512027023/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String($json.recipient).replace(/\\D/g, ''), type: 'text', text: { body: String($json.body).slice(0, 4000) } }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [800, 100],
+      "id": "5f2c1a10-aaaa-4a0a-9a0a-000000000001",
+      "name": "Send WhatsApp reply"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Meta webhook": {
+      "main": [
+        [
+          { "node": "Token correct?", "type": "main", "index": 0 }
+        ],
+        [
+          { "node": "Acknowledge Meta", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Token correct?": {
+      "main": [
+        [
+          { "node": "Respond challenge", "type": "main", "index": 0 }
+        ],
+        [
+          { "node": "Respond forbidden", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Acknowledge Meta": {
+      "main": [
+        [
+          { "node": "Normalize message", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Normalize message": {
+      "main": [
+        [
+          { "node": "Real message?", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Real message?": {
+      "main": [
+        [
+          { "node": "Send to core", "type": "main", "index": 0 }
+        ],
+        []
+      ]
+    },
+    "Send to core": {
+      "main": [
+        [
+          { "node": "Send WhatsApp reply", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}
